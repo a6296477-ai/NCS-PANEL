@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Seguimiento NCS · Mi Empresa</title>
+<title>PUNTO BUS GPS 🛰️</title>
 <style>
 :root{--bg:#0f121a;--card:#171c28;--bd:#262d3f;--tx:#e8ecf5;--mut:#8b95ad;--ok:#22c55e;--er:#ef4444;color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.4 system-ui,Segoe UI,sans-serif}
@@ -16,13 +16,13 @@ button,input{background:var(--card);color:var(--tx);border:1px solid var(--bd);b
 .tw{margin:0 16px 16px;overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:760px}th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--bd);white-space:nowrap}th{color:var(--mut);font-weight:500;font-size:12px}
 .bar{padding:8px 16px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center}.warn{margin:8px 16px 0;padding:10px 12px;border:1px solid var(--er);border-radius:10px;background:#ef444414;display:none}
 </style></head><body>
-<header><h1>🚌 Mi Empresa · Seguimiento NCS en vivo</h1>
-<div><button id="tb2" onclick="toggleTest()">▶ Modo prueba</button> <span class="mut" id="st">Iniciando…</span></div></header>
+<header><h1>PUNTO BUS GPS 🛰️ <span class="mut">· Seguimiento NCS en vivo</span></h1>
+<div><button id="adm" onclick="admin()">🔒 Administrador</button> <button id="tb2" onclick="toggleTest()">▶ Modo prueba</button> <span class="mut" id="st">Iniciando…</span></div></header>
 <div class="warn" id="warn"></div>
-<div class="bar"><input id="nid" placeholder="Agregar Steam ID (17 dígitos)" size="26"><button onclick="addId()">Agregar</button>
+<div class="bar"><span id="addbox" style="display:none"><input id="nid" placeholder="Agregar Steam ID (17 dígitos)" size="26"> <button onclick="addId()">Agregar</button></span>
 <label class="mut"><input type="checkbox" id="all" onchange="S.showAll=this.checked;render()"> Ver toda la flota NCS</label>
 <span class="mut" id="sv"></span></div>
-<main><div class="map"><svg id="map" viewBox="0 0 880 520"></svg></div><div id="list"></div></main>
+<main><div class="map" style="position:relative"><svg id="map" viewBox="0 0 880 520" style="touch-action:none;cursor:grab"></svg><div style="position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:4px"><button onclick="zoomBy(.65)">＋</button><button onclick="zoomBy(1.5)">－</button><button onclick="zoomReset()" title="Ver todo">⌂</button></div></div><div id="list"></div></main>
 <div class="tw"><table><thead><tr><th>Viaje</th><th>Conductor</th><th>Vehículo</th><th>Ruta</th><th>Inicio</th><th>Fin</th><th>Km</th><th>Vel. prom.</th><th>Estado</th></tr></thead><tbody id="tb"></tbody></table></div>
 <script>
 const CITIES={"Huánuco": [-60.7, 175.4], "Ambo": [-78.1, 178.9], "Huariaca": [-95.6, 180.4], "Atacocha": [-102.6, 180.4], "La Quinua": [-105.3, 180.6], "Cerro de Pasco": [-109.5, 173.4], "Shelby": [-116.7, 176.4], "Carhuamayo": [-123.1, 190.9], "Huayre": [-128.8, 195.6], "Junín": [-136.2, 199.6], "Tarma": [-140.7, 225.8], "La Oroya": [-154.6, 214.8], "Chosica": [-174.6, 168.7], "Chancay": [-154.8, 110.1], "Huacho": [-144.4, 90.4], "Recuay": [-98.6, 70.9], "Huaraz": [-90.4, 64.9], "Huarmey": [-115.4, 42.7], "La Merced": [-105.8, 238.8], "San Ramón": [-110.7, 238.3], "Huancayo": [-178.8, 252.0], "Lima": [-176.1, 144.2], "San Mateo": [-166.6, 190.5], "Ticlio": [-157.3, 201.6], "Jauja": [-166.9, 240.7], "Concepción": [-174.4, 250.4], "Tunán": [-131.0, 73.0], "Cajacay": [-105.0, 83.4]},ROADS=[["Huaraz", "Recuay", "Cajacay", "Tunán", "Huacho", "Chancay", "Lima"], ["Huarmey", "Tunán"], ["Lima", "Chosica", "San Mateo", "Ticlio", "La Oroya"], ["La Oroya", "Jauja", "Concepción", "Huancayo"], ["La Oroya", "Tarma", "San Ramón", "La Merced"], ["La Oroya", "Junín", "Huayre", "Carhuamayo", "Shelby", "Cerro de Pasco", "La Quinua", "Atacocha", "Huariaca", "Ambo", "Huánuco"]];
@@ -51,14 +51,18 @@ async function poll(){if(TEST)return;
  try{const j=await(await fetch("/api/telemetry?t="+Date.now(),{cache:"no-store"})).json();if(!j.success)throw Error(j.error||"Respuesta sin éxito");TOTAL=j.count;ERR="";live(j.drivers||[])}
  catch(e){ERR="No se pudo leer NCS: "+e.message}render()}
 async function pollState(){if(TEST)return;try{SV=await(await fetch("/api/state",{cache:"no-store"})).json()}catch(e){SV=null}render()}
-async function setIds(ids){let key=localStorage.getItem("adminKey")||"";
- for(let i=0;i<2;i++){try{const r=await fetch("/api/ids",{method:"POST",body:JSON.stringify({ids,key})});
-  if(r.status===401){key=prompt("Clave de administrador:")||"";localStorage.setItem("adminKey",key);continue}
-  const j=await r.json();if(j.ok){S.ids=j.ids;save();pollState();return}}catch(e){}break}
- S.ids=ids;save();render()}
-function addId(){const v=$("nid").value.trim();if(!/^7656\d{13}$/.test(v)){alert("Steam ID inválido: son 17 dígitos y empieza con 7656");return}
+let ADMIN=false;
+async function api(body){try{const r=await fetch("/api/ids",{method:"POST",body:JSON.stringify({...body,key:localStorage.getItem("adminKey")||""})});return{st:r.status,j:await r.json().catch(()=>({}))}}catch(e){return{st:0,j:{}}}}
+async function admin(){if(ADMIN){ADMIN=false;localStorage.removeItem("adminKey");return render()}
+ const k=prompt("Clave de administrador:");if(!k)return;localStorage.setItem("adminKey",k);
+ const r=await api({check:true});ADMIN=r.st===200;
+ if(!ADMIN){localStorage.removeItem("adminKey");alert(r.st===403?"Aún no configuraste ADMIN_KEY en Netlify (Environment variables).":"Clave incorrecta")}render()}
+async function setIds(ids){if(!ADMIN)return;const r=await api({ids});
+ if(r.st===200){S.ids=r.j.ids;save();pollState()}else{ADMIN=false;alert("No autorizado");render()}}
+function addId(){if(!ADMIN)return;const v=$("nid").value.trim();if(!/^7656\d{13}$/.test(v)){alert("Steam ID inválido: son 17 dígitos y empieza con 7656");return}
  if(!IDS().includes(v))setIds([...IDS(),v]);$("nid").value=""}
-function rmId(id){setIds(IDS().filter(x=>x!==id))}
+function rmId(id){if(ADMIN)setIds(IDS().filter(x=>x!==id))}
+if(localStorage.getItem("adminKey"))api({check:true}).then(r=>{ADMIN=r.st===200;render()});
 /* ---- modo prueba (simulado, solo en pantalla) ---- */
 function toggleTest(){TEST=!TEST;$("tb2").textContent=TEST?"■ Detener prueba":"▶ Modo prueba";
  Object.keys(st).forEach(k=>delete st[k]);TH=[];simT=Date.now();S.others=[];
@@ -72,28 +76,41 @@ setInterval(()=>{if(!TEST)return;simT+=60000;
   if(s.stop>0)s.stop--;else{sp=60+Math.random()*30;const km=sp/60;s.dist+=km;s.a+=(Math.random()-.5)*.3;s.x+=Math.cos(s.a)*km/2;s.y+=Math.sin(s.a)*km/2;
    if(s.x>250||s.x<60)s.a=Math.PI-s.a;if(s.y>-110||s.y<-185)s.a=-s.a;if(s.dist>=25){s.stop=7;s.dist=0}}
   const u={speed:sp,location:"Cerca de Lima",currentRoad:"Lima ➔ Huancayo"};
-  d.on=true;d.name="Conductor "+(i+1);d.info={...u,company:"Mi Empresa",vehicle:"Bus"};d.trail.push({x:s.x,y:s.y});if(d.trail.length>300)d.trail.shift();tstep(d,u,simT)});
+  d.on=true;d.name="Conductor "+(i+1);d.info={...u,company:"PUNTO BUS GPS",vehicle:"Bus"};d.trail.push({x:s.x,y:s.y});if(d.trail.length>300)d.trail.shift();tstep(d,u,simT)});
  render()},1000);
 /* ---- mapa ---- */
 const X=x=>((x-40)*4).toFixed(1),Y=y=>((-55-y)*4).toFixed(1);
-function render(){let s="";
- for(const r of ROADS)s+=`<polyline fill="none" stroke="#e2e8f0" stroke-opacity=".55" stroke-width="1.6" stroke-linejoin="round" points="${r.map(n=>X(CITIES[n][1])+","+Y(CITIES[n][0])).join(" ")}"/>`;
- for(const k in S.heat){const p=k.split("|");s+=`<circle cx="${X(+p[0])}" cy="${Y(+p[1])}" r="1.3" fill="#e2e8f0" fill-opacity=".35"/>`}
- for(const n in CITIES){const c=CITIES[n];if(n==="Cajacay")continue;s+=`<circle cx="${X(c[1])}" cy="${Y(c[0])}" r="3" fill="#7dd3fc"/><text x="${+X(c[1])+6}" y="${+Y(c[0])+3}" font-size="10" font-weight="700" fill="#c9d3e6" font-family="monospace">${esc(n.toUpperCase())}</text>`}
- if(S.showAll&&!TEST)for(const o of S.others)s+=`<circle cx="${X(o.x)}" cy="${Y(o.y)}" r="3.5" fill="#64748b"><title>${esc(o.n)}</title></circle>`;
- IDS().forEach((id,i)=>{const d=st[id];if(!d||!d.trail.length)return;const c=COL[i%COL.length],p=d.trail[d.trail.length-1];
-  s+=`<polyline fill="none" stroke="${c}" stroke-width="2.2" stroke-opacity=".8" points="${d.trail.map(q=>X(q.x)+","+Y(q.y)).join(" ")}"/>
-  <rect x="${X(p.x)-10}" y="${Y(p.y)-6}" width="20" height="12" rx="4" fill="${d.on?c:"#6b7280"}" stroke="#fff"/>
-  <rect x="${+X(p.x)+13}" y="${Y(p.y)-9}" width="${esc(d.name).length*6.4+10}" height="18" rx="9" fill="#000b" stroke="#fff3"/><text x="${+X(p.x)+18}" y="${+Y(p.y)+4}" font-size="11" font-weight="700" fill="#fff" font-family="system-ui">${esc(d.name)}</text>`});
+let VB={x:0,y:0,w:880,h:520};const setVB=()=>$("map").setAttribute("viewBox",`${VB.x} ${VB.y} ${VB.w} ${VB.h}`);
+function zoomAt(f,cx,cy){const w=Math.min(880,Math.max(40,VB.w*f)),h=w*520/880;VB.x+=(cx-VB.x)*(1-w/VB.w);VB.y+=(cy-VB.y)*(1-h/VB.h);VB.w=w;VB.h=h;clamp();setVB();render()}
+function clamp(){VB.x=Math.max(-40,Math.min(880-VB.w+40,VB.x));VB.y=Math.max(-40,Math.min(520-VB.h+40,VB.y))}
+const zoomBy=f=>zoomAt(f,VB.x+VB.w/2,VB.y+VB.h/2);const zoomReset=()=>{VB={x:0,y:0,w:880,h:520};setVB();render()};
+const pt=(e)=>{const m=$("map"),r=m.getBoundingClientRect();return{x:VB.x+(e.clientX-r.left)/r.width*VB.w,y:VB.y+(e.clientY-r.top)/r.height*VB.h}};
+(()=>{const m=$("map"),P={};let last=0;
+ m.addEventListener("wheel",e=>{e.preventDefault();const p=pt(e);zoomAt(e.deltaY<0?.8:1.25,p.x,p.y)},{passive:false});
+ m.addEventListener("pointerdown",e=>{m.setPointerCapture(e.pointerId);P[e.pointerId]={x:e.clientX,y:e.clientY};last=0;m.style.cursor="grabbing"});
+ m.addEventListener("pointermove",e=>{const o=P[e.pointerId];if(!o)return;const ids=Object.keys(P),r=m.getBoundingClientRect();
+  if(ids.length===1){VB.x-=(e.clientX-o.x)/r.width*VB.w;VB.y-=(e.clientY-o.y)/r.height*VB.h;clamp();setVB()}
+  P[e.pointerId]={x:e.clientX,y:e.clientY};
+  if(ids.length===2){const a=P[ids[0]],b=P[ids[1]],d=Math.hypot(a.x-b.x,a.y-b.y);if(last){const c=pt({clientX:(a.x+b.x)/2,clientY:(a.y+b.y)/2});zoomAt(last/d,c.x,c.y)}last=d}});
+ const up=e=>{delete P[e.pointerId];last=0;m.style.cursor="grab";render()};m.addEventListener("pointerup",up);m.addEventListener("pointercancel",up)})();
+function render(){const k=VB.w/880,f=v=>(v*k).toFixed(2);let s="";
+ for(const r of ROADS)s+=`<polyline fill="none" stroke="#e2e8f0" stroke-opacity=".55" stroke-width="1.8" vector-effect="non-scaling-stroke" stroke-linejoin="round" points="${r.map(n=>X(CITIES[n][1])+","+Y(CITIES[n][0])).join(" ")}"/>`;
+ for(const q in S.heat){const p=q.split("|");s+=`<circle cx="${X(+p[0])}" cy="${Y(+p[1])}" r="${f(1.3)}" fill="#e2e8f0" fill-opacity=".35"/>`}
+ for(const n in CITIES){const c=CITIES[n];if(n==="Cajacay")continue;s+=`<circle cx="${X(c[1])}" cy="${Y(c[0])}" r="${f(3)}" fill="#7dd3fc"/><text x="${+X(c[1])+6*k}" y="${+Y(c[0])+3*k}" font-size="${f(10)}" font-weight="700" fill="#c9d3e6" font-family="monospace">${esc(n.toUpperCase())}</text>`}
+ if(S.showAll&&!TEST)for(const o of S.others)s+=`<circle cx="${X(o.x)}" cy="${Y(o.y)}" r="${f(3.5)}" fill="#64748b"><title>${esc(o.n)}</title></circle>`;
+ IDS().forEach((id,i)=>{const d=st[id];if(!d||!d.trail.length)return;const c=COL[i%COL.length],p=d.trail[d.trail.length-1],nm=esc(d.name),px=+X(p.x),py=+Y(p.y);
+  s+=`<polyline fill="none" stroke="${c}" stroke-width="2.4" vector-effect="non-scaling-stroke" stroke-opacity=".8" points="${d.trail.map(q=>X(q.x)+","+Y(q.y)).join(" ")}"/>
+  <rect x="${px-10*k}" y="${py-6*k}" width="${f(20)}" height="${f(12)}" rx="${f(4)}" fill="${d.on?c:"#6b7280"}" stroke="#fff" stroke-width="${f(1)}"/>
+  <rect x="${px+13*k}" y="${py-9*k}" width="${(nm.length*6.4+10)*k}" height="${f(18)}" rx="${f(9)}" fill="#000b" stroke="#fff3" stroke-width="${f(1)}"/><text x="${px+18*k}" y="${py+4*k}" font-size="${f(11)}" font-weight="700" fill="#fff" font-family="system-ui">${nm}</text>`});
  $("map").innerHTML=s;
  $("list").innerHTML=IDS().map(id=>{const d=st[id]||get(id),t=trip(id),u=d.info||{},nm=d.name!==id?d.name:(SV&&SV.drivers&&SV.drivers[id]&&SV.drivers[id].name)||id;
   return`<div class="card"><div class="row"><b>${esc(nm)}</b><span class="tag ${d.on?"on":"off"}">${d.on?"En línea":"No está en el servidor"}</span></div>
   <div class="mut">${d.on?esc([u.company,u.vehicle,u.location,u.currentRoad,Math.round(u.speed)+" km/h"].filter(Boolean).join(" · ")):"ID "+id}</div>
   <div style="margin:6px 0"><b>${t?(+t.km).toFixed(1)+" km":"—"}</b> <span class="mut">${t?"viaje #"+t.id+" desde "+fmt(t.t0)+" · "+esc(t.cargo||""):"sin viaje activo (se inicia al moverse)"}</span></div>
-  <button onclick="rmId('${id}')">Quitar</button></div>`}).join("")||`<div class="card mut">Agrega un Steam ID arriba.</div>`;
+  ${ADMIN?`<button onclick="rmId('${id}')">Quitar</button>`:""}</div>`}).join("")||`<div class="card mut">${ADMIN?"Agrega un Steam ID arriba.":"Sin conductores."}</div>`;
  const rows=[...IDS().map(trip).filter(Boolean),...(TEST?TH:(SV?SV.hist:[])).slice().reverse()].slice(0,50);
  $("tb").innerHTML=rows.map(t=>`<tr><td>#${t.id}</td><td>${esc(t.name)}</td><td>${esc(t.veh||"")}</td><td>${esc(t.from||"")} → ${esc(t.to||"")}<div class="mut">${esc(t.ruta||"")}</div></td><td>${fmt(t.t0)}</td><td>${t.t1?fmt(t.t1):"—"}</td><td><b>${(+t.km).toFixed(1)}</b></td><td>${t.vp?Math.round(t.vp)+" km/h":"—"}</td><td>${esc(t.status)}</td></tr>`).join("")||`<tr><td colspan="9" class="mut">Sin viajes aún</td></tr>`;
- const w=$("warn");w.style.display=ERR&&!TEST?"block":"none";w.textContent=ERR;
+ $("addbox").style.display=ADMIN?"inline":"none";$("adm").textContent=ADMIN?"🔓 Administrador (salir)":"🔒 Administrador";const w=$("warn");w.style.display=ERR&&!TEST?"block":"none";w.textContent=ERR;
  $("sv").textContent=TEST?"":SV?(SV.updatedAt?"Registro en servidor activo · último ciclo "+new Date(SV.updatedAt).toLocaleTimeString("es-PE")+(SV.err?" · aviso: "+SV.err:""):"Registro en servidor: esperando el primer ciclo (≤1 min)"):"Registro en servidor no disponible";
  $("st").textContent=TEST?"MODO PRUEBA · datos simulados (no se guardan)":ERR?"Sin conexión":"NCS: "+TOTAL+" en línea · "+new Date().toLocaleTimeString("es-PE")}
 poll();pollState();setInterval(poll,CFG.POLL*1000);setInterval(pollState,CFG.STATE*1000);render();

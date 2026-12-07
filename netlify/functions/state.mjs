@@ -7,7 +7,9 @@ export default async (req) => {
   if (req.method === "POST") {
     let b; try { b = await req.json(); } catch { return json({ error: "JSON inválido" }, 400); }
     const need = process.env.ADMIN_KEY;
-    if (need && b.key !== need) return json({ error: "clave" }, 401);
+    if (!need) return json({ error: "ADMIN_KEY no configurada" }, 403);
+    if (b.key !== need) return json({ error: "clave" }, 401);
+    if (b.check) return json({ ok: true });
     const ids = [...new Set((b.ids || []).map(String))].filter((x) => /^7656\d{13}$/.test(x)).slice(0, 30);
     await store.setJSON("ids", ids);
     return json({ ok: true, ids });
